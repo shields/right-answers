@@ -36,5 +36,34 @@
       matchDepTypes: ["devDependencies"],
       automerge: true,
     },
+    {
+      description: "Wait until a GitHub Actions release is three days old",
+      matchManagers: ["github-actions"],
+      matchDatasources: ["github-tags"],
+      minimumReleaseAge: "3 days",
+      internalChecksFilter: "strict",
+    },
+    {
+      description: "Do not hold pins, replacements, and rollbacks",
+      matchManagers: ["github-actions"],
+      matchUpdateTypes: ["pin", "replacement", "rollback"],
+      minimumReleaseAge: null,
+      prBodyNotes: [
+        "⚠️ Renovate does not enforce a minimum release age for pin, replacement, or rollback updates of GitHub Actions. Check the age of the release yourself before merging.",
+      ],
+    },
+    {
+      description: "Do not hold our own actions",
+      matchManagers: ["github-actions"],
+      matchPackageNames: ["gitcalver/**"],
+      minimumReleaseAge: null,
+    },
+    {
+      description: "Wait until a gh-actions-lock release is three days old",
+      matchDatasources: ["github-releases"],
+      matchPackageNames: ["github/gh-actions-lock"],
+      minimumReleaseAge: "3 days",
+      internalChecksFilter: "strict",
+    },
   ],
 }

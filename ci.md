@@ -315,11 +315,11 @@ Use the shared presets from this repository. Place the config in
 }
 ```
 
-| Preset                                  | Policy                                                                                                                                      |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| [base.json5](renovate/base.json5)       | Best practices, plain commit messages, platform automerge, rebasing only on conflict, and three-day cooldowns for npm, PyPI, and crates.io. |
-| [go.json5](renovate/go.json5)           | Run `gomodTidy` after dependency updates to regenerate `go.sum`, including hashes for new transitive dependencies.                          |
-| [paid-ci.json5](renovate/paid-ci.json5) | Batch non-major npm and GitHub Actions updates separately and allow a daily midnight–4 a.m. window in Los Angeles time.                     |
+| Preset                                  | Policy                                                                                                                                                      |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [base.json5](renovate/base.json5)       | Best practices, plain commit messages, platform automerge, rebasing only on conflict, and three-day cooldowns for npm, PyPI, crates.io, and GitHub Actions. |
+| [go.json5](renovate/go.json5)           | Run `gomodTidy` after dependency updates to regenerate `go.sum`, including hashes for new transitive dependencies.                                          |
+| [paid-ci.json5](renovate/paid-ci.json5) | Batch non-major npm and GitHub Actions updates separately and allow a daily midnight–4 a.m. window in Los Angeles time.                                     |
 
 Optional presets add to the base; they do not include it. For a Go repository
 with paid CI:
@@ -376,6 +376,19 @@ creating update branches. This applies to regular major, minor, and patch
 updates of both production and development dependencies. Renovate's default
 release-age buffer also applies.
 
+The base adds the same three-day hold for GitHub Actions tags. Actions run with
+the workflow's token and secrets, and Renovate regenerates the workflow lockfile
+in the same branch, so without the hold a new release automerges straight into
+privileged jobs. Actions under `gitcalver/` are ours and not held. The pin of
+`github/gh-actions-lock`, which also runs in CI with the token, is held three
+days after its GitHub release is published.
+
+The hold is weaker than the registry-based ones. Renovate dates a tag by the
+later of its GitHub release publication and its commit or annotated-tag date,
+which the publisher controls. A tag on an older commit with no GitHub release is
+already old when pushed. The hold does not cover transitive actions that
+lockfile regeneration newly resolves or actions pinned to a branch.
+
 Preserve the upstream timestamp requirement and exceptions for update types that
 cannot enforce release age, including pinning, replacements, and lockfile
 maintenance. Vulnerability-alert fixes bypass the cooldown by default. No
@@ -408,9 +421,9 @@ preset and this repository's Renovate configuration. Git hooks and CI run the
 same checks.
 
 Validation sets `RENOVATE_X_IGNORE_RE2=true` to use JavaScript's regex engine.
-These presets define no custom regex patterns; validation does not guarantee RE2
-compatibility for patterns added later. Dependency lifecycle scripts are not
-trusted, so installation does not build the optional native RE2 binding.
+Validation does not guarantee RE2 compatibility for the base preset's custom
+manager patterns or for patterns added later. Dependency lifecycle scripts are
+not trusted, so installation does not build the optional native RE2 binding.
 
 Validating the local files checks proposed policy before publication. It does
 not prove that a remote preset reference resolves. After publishing, verify
