@@ -3,6 +3,7 @@
   timezone: "America/Los_Angeles",
   schedule: ["* 0-3 * * *"],
   updateNotScheduled: false,
+  prHourlyLimit: 0,
   vulnerabilityAlerts: { updateNotScheduled: true },
   packageRules: [
     {
