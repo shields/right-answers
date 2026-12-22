@@ -133,11 +133,11 @@ repository) is treated like code comments.
 
 ### Formatting
 
-Use [Prettier](https://prettier.io/) to format Markdown. Prettier handles JSON
-and YAML natively; add
-[`prettier-plugin-toml`](https://github.com/un-ts/prettier/tree/master/packages/toml)
-so the same run also formats TOML, such as [`.ruff.toml`](.ruff.toml) and
-[`bunfig.toml`](bunfig.toml).
+Use `bun fmt` to format Markdown, JSON and YAML (see
+[TypeScript](typescript.md#formatting)). It hands TOML, such as
+[`.ruff.toml`](.ruff.toml) and [`bunfig.toml`](bunfig.toml), to the installed
+[`prettier-plugin-toml`](https://github.com/un-ts/prettier/tree/master/packages/toml),
+so the project keeps `prettier` and that plugin installed.
 
 ### Diagrams
 

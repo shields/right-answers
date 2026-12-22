@@ -32,15 +32,21 @@ Match Renovate's [cooldown](ci.md#cooldowns) with
 [`bunfig.toml`](bunfig.toml) does. Exempt a vetted release as `name@1.2.3`, not
 by name.
 
-## TypeScript 7
+## Type checking
 
-Type-check with TypeScript 7. typescript-eslint still needs the 6.0 API, so
-[install both](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-60)
-rather than staying on 6:
+Type-check with `bun check`, Bun's built-in checker. It follows TypeScript 7,
+reads `tsconfig.json`, and needs no `typescript` package. typescript-eslint
+still needs the 6.0 API, so install that for ESLint, aliased as
+[TypeScript 6.0 recommends](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/#running-side-by-side-with-typescript-60):
 
 ```sh
-bun add -d --exact typescript@npm:@typescript/typescript6 @typescript/native@npm:typescript@7
+bun add -d --exact typescript@npm:@typescript/typescript6
 ```
+
+If `tsconfig.json` sets `incremental` or `composite`, `bun check` writes
+`tsconfig.bun-check.tsbuildinfo`; add `*.tsbuildinfo` to `.gitignore`. If
+`package.json` has a script named `check`, `fmt`, `lint` or `compile`,
+`bun <name>` runs that script; pass `--no-script` for the built-in command.
 
 ## TypeScript configuration
 
@@ -81,8 +87,18 @@ it here.
 
 ## Formatting
 
-Use [Prettier](https://prettier.io/) for code formatting. Prettier's defaults
-are intentionally adopted with minimal overrides.
+Use `bun fmt`, Bun's built-in formatter, for code formatting; `bun fmt --check`
+verifies it. It reads the project's [Prettier](https://prettier.io/)
+configuration, `.prettierrc` and `.prettierignore`. Prettier's defaults are
+intentionally adopted with minimal overrides.
+
+`bun fmt` has no formatter of its own for TOML or Astro files. It hands them to
+the Prettier installed in the project, so a project that has any of them
+installs `prettier` and `prettier-plugin-toml` or `prettier-plugin-astro`, and
+lists the plugin under `plugins` in `.prettierrc`. Without that entry, it skips
+those files; with the entry but without the packages installed, it fails. It
+leaves TOML code blocks in Markdown as written. A project with no such files
+installs neither.
 
 ## Testing
 
