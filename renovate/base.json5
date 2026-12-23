@@ -27,6 +27,11 @@
   ],
   packageRules: [
     {
+      description: "Update the pinned Bun and its type declarations together",
+      matchPackageNames: ["@oven/bun-*", "@types/bun", "bun"],
+      groupName: "Bun",
+    },
+    {
       description: "Automerge non-major updates",
       matchUpdateTypes: ["minor", "patch", "pin", "digest"],
       automerge: true,

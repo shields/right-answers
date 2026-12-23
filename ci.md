@@ -315,11 +315,11 @@ Use the shared presets from this repository. Place the config in
 }
 ```
 
-| Preset                                  | Policy                                                                                                                                                      |
-| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [base.json5](renovate/base.json5)       | Best practices, plain commit messages, platform automerge, rebasing only on conflict, and three-day cooldowns for npm, PyPI, crates.io, and GitHub Actions. |
-| [go.json5](renovate/go.json5)           | Run `gomodTidy` after dependency updates to regenerate `go.sum`, including hashes for new transitive dependencies.                                          |
-| [paid-ci.json5](renovate/paid-ci.json5) | Batch non-major npm and GitHub Actions updates separately, allow a daily midnight–4 a.m. window in Los Angeles time, and lift the hourly PR limit.          |
+| Preset                                  | Policy                                                                                                                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [base.json5](renovate/base.json5)       | Best practices, plain commit messages, platform automerge, rebasing only on conflict, one group for the Bun packages, and three-day cooldowns for npm, PyPI, crates.io, and GitHub Actions. |
+| [go.json5](renovate/go.json5)           | Run `gomodTidy` after dependency updates to regenerate `go.sum`, including hashes for new transitive dependencies.                                                                          |
+| [paid-ci.json5](renovate/paid-ci.json5) | Batch non-major npm and GitHub Actions updates separately, allow a daily midnight–4 a.m. window in Los Angeles time, and lift the hourly PR limit.                                          |
 
 Optional presets add to the base; they do not include it. For a Go repository
 with paid CI:
@@ -423,7 +423,7 @@ still caps open PRs.
 
 ### Validation
 
-Run `make install`, then `make lint`. All project tools run under Bun. Lint runs
+Run `make install lint`. All project tools run under Bun. Lint runs
 `renovate-config-validator --strict --no-global` against every checked-out
 preset and this repository's Renovate configuration. Git hooks and CI run the
 same checks.
