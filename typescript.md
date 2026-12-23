@@ -87,18 +87,21 @@ it here.
 
 ## Formatting
 
-Use `bun fmt`, Bun's built-in formatter, for code formatting; `bun fmt --check`
-verifies it. It reads the project's [Prettier](https://prettier.io/)
-configuration, `.prettierrc` and `.prettierignore`. Prettier's defaults are
-intentionally adopted with minimal overrides.
+Use `bun fmt`, Bun's built-in formatter, for code, Markdown, JSON, YAML and
+TOML; `bun fmt --check` verifies it. It follows Prettier's defaults; the shared
+[`bunfig.toml`](bunfig.toml) sets only `proseWrap` in `[fmt]`.
 
-`bun fmt` has no formatter of its own for TOML or Astro files. It hands them to
-the Prettier installed in the project, so a project that has any of them
-installs `prettier` and `prettier-plugin-toml` or `prettier-plugin-astro`, and
-lists the plugin under `plugins` in `.prettierrc`. Without that entry, it skips
-those files; with the entry but without the packages installed, it fails. It
-leaves TOML code blocks in Markdown as written. A project with no such files
-installs neither.
+Do not add a Prettier configuration (`.prettierrc`, `.prettierrc.*`,
+`prettier.config.*`, or a `prettier` key in `package.json`) unless the project
+has files that only a Prettier plugin formats, such as Astro. Any of them, in
+the project or a directory above it, makes `bun fmt` hand TOML to Prettier's
+plugin. A project without such files runs `bun fmt --no-config` and
+`bun fmt --no-config --check`, which ignore any Prettier configuration, still
+apply `[fmt]`, and need no Prettier or plugin. A project with such files lists
+`prettier-plugin-astro` and `prettier-plugin-toml` under `plugins` in
+`.prettierrc` and installs `prettier` and both plugins; without the entry
+`bun fmt` skips those files, and with the entry but without the packages it
+fails. `bun fmt` leaves TOML code blocks in Markdown as written.
 
 ## Testing
 

@@ -12,6 +12,9 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+[fmt]
+proseWrap = "always"
+
 [install]
 # Three days, as in Renovate's npm cooldown.
 minimumReleaseAge = 259200

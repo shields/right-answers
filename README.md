@@ -133,11 +133,8 @@ repository) is treated like code comments.
 
 ### Formatting
 
-Use `bun fmt` to format Markdown, JSON and YAML (see
-[TypeScript](typescript.md#formatting)). It hands TOML, such as
-[`.ruff.toml`](.ruff.toml) and [`bunfig.toml`](bunfig.toml), to the installed
-[`prettier-plugin-toml`](https://github.com/un-ts/prettier/tree/master/packages/toml),
-so the project keeps `prettier` and that plugin installed.
+Use `bun fmt` to format Markdown, JSON, YAML and TOML, such as
+[`.ruff.toml`](.ruff.toml); see [TypeScript](typescript.md#formatting).
 
 ### Diagrams
 

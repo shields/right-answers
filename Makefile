@@ -15,13 +15,13 @@
 .PHONY: lint fmt install actions-lock-install actions-lock actions-lock-verify-local actions-lock-verify
 
 lint: actions-lock-verify-local
-	bun fmt --check
+	bun fmt --no-config --check
 	bun check
 	bun run --bun --no-install eslint .
 	RENOVATE_X_IGNORE_RE2=true bun run --bun --no-install renovate-config-validator --strict --no-global renovate/*.json5 .github/renovate.json5
 
 fmt:
-	bun fmt
+	bun fmt --no-config
 	bun run --bun --no-install eslint --fix .
 
 install: actions-lock-install
