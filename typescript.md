@@ -48,18 +48,19 @@ Run the installed binary in the `Makefile`, with the block below. Every target
 that runs Bun depends on `bun-install` and calls `$(BUN)` (`$(BUN) x` for
 `bunx`, `$(BUN) run` for scripts). A file target lists `bun-install` after `|`,
 as an order-only prerequisite, since a phony prerequisite would rebuild it on
-every `make`. `bun-install` runs `bun install` on every `make`, so a fresh
-checkout and a stale `node_modules` after a Renovate bump install first, and an
-up-to-date one changes nothing. Unless `ignore-scripts` is set, each run also
-runs the project's own lifecycle scripts, such as `postinstall` and `prepare`,
-so keep them fast and safe to repeat. The exported `PATH` gives the scripts and
-tools that recipes run the same Bun. A platform with no pinned package, such as
-an x86-64 shell under Rosetta, fails before anything is installed. A build that
-does not run fails with a message that says how to replace it. One `make`
-installs once under `-j`, but Bun does not serialize installs from separate
-`make` processes, so on a stale checkout run one `make` first. Make `install`
-depend on `bun-install`, and put the block after the default target or set
-`.DEFAULT_GOAL`, so that `bun-install` is not the default:
+every `make`, and lists `bun.lock` as an ordinary prerequisite if a dependency
+update must rebuild it. `bun-install` runs `bun install` on every `make`, so a
+fresh checkout and a stale `node_modules` after a Renovate bump install first,
+and an up-to-date one changes nothing. Unless `ignore-scripts` is set, each run
+also runs the project's own lifecycle scripts, such as `postinstall` and
+`prepare`, so keep them fast and safe to repeat. The exported `PATH` gives the
+scripts and tools that recipes run the same Bun. A platform with no pinned
+package, such as an x86-64 shell under Rosetta, fails before anything is
+installed. A build that does not run fails with a message that says how to
+replace it. One `make` installs once under `-j`, but Bun does not serialize
+installs from separate `make` processes, so on a stale checkout run one `make`
+first. Make `install` depend on `bun-install`, and put the block after the
+default target or set `.DEFAULT_GOAL`, so that `bun-install` is not the default:
 
 ```make
 .DEFAULT_GOAL := lint
