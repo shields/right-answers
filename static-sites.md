@@ -80,15 +80,30 @@ downloads it and runs `cf deploy --prebuilt`.
 Provide these Make targets. `cloudflare.config.ts` has no setting for the assets
 directory, so `cf` takes it as an argument.
 
-| Target            | Command                    | Depends on |
-| ----------------- | -------------------------- | ---------- |
-| `deploy-dry-run`  | `cf deploy dist --dry-run` | `build`    |
-| `deploy-prebuilt` | `cf deploy --prebuilt`     | nothing    |
-| `deploy-preview`  | `cf previews deploy dist`  | `build`    |
+| Target            | Command                                 | Depends on |
+| ----------------- | --------------------------------------- | ---------- |
+| `deploy-dry-run`  | `cf deploy dist --dry-run`, then `diff` | `build`    |
+| `deploy-prebuilt` | `cf deploy --prebuilt`                  | nothing    |
+| `deploy-preview`  | `cf previews deploy dist`               | `build`    |
 
 `deploy-prebuilt` has no prerequisite: a `build` would replace the tested files,
 and an install would run in the step that holds the deploy token. The deploy job
 installs in an earlier step.
+
+`cf` leaves a built file out of `.cloudflare/output` when its path matches one
+of its default ignore rules, such as `/functions`, `/package.json`, or
+`node_modules`, and only reports it. A check that reads `dist` would then pass a
+file that is never deployed. `deploy-dry-run` therefore fails unless the assets
+in `.cloudflare/output` match `dist`, apart from the `.DS_Store` files that
+macOS writes and `cf` also leaves out:
+
+```make
+CF = ./node_modules/.bin/cf
+
+deploy-dry-run: build
+	$(CF) deploy dist --dry-run
+	diff -r -x .DS_Store dist .cloudflare/output/v1/workers/default/assets
+```
 
 <!-- prettier-ignore -->
 ```yaml
