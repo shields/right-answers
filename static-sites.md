@@ -300,7 +300,17 @@ tests check what is deployed. Assert at least:
 - `Cache-Control` on a page, and on a fingerprinted file whose address is read
   from a built page;
 - `Content-Security-Policy` on a page, when `_headers` sends the policy;
+- `noindex` in `X-Robots-Tag` for a `<version>.<subdomain>.workers.dev` host,
+  and no `X-Robots-Tag` for the site's own host unless the site should stay out
+  of search;
 - that `/_headers` and `/_redirects` answer 404.
+
+In a test that Bun runs, do not call Miniflare's `dispatchFetch`. It reaches the
+local server through undici's `dispatcher` option, which Bun ignores, so the
+request goes to the host in the URL, and a test that names the site checks
+production. Call `fetch` on the address that `await miniflare.ready` returns,
+with `redirect: "manual"` and a `Host` header that names the host under test. A
+rule in `_headers` that names a host matches the `Host` header.
 
 A link check fails on an internal link that would not answer 200, which includes
 the slash and `.html` forms.
