@@ -88,6 +88,11 @@ See [ci.md](ci.md) for GitHub Actions and Renovate conventions.
 See [containers.md](containers.md) for container image conventions, including
 Distroless base images and ko for Go.
 
+## Static sites
+
+See [static-sites.md](static-sites.md) for sites served from Cloudflare Workers
+Static Assets: deployment, URLs, response headers, and assets.
+
 ## English
 
 Follow the [Chicago Manual of Style](https://www.chicagomanualofstyle.org/) for
@@ -119,11 +124,32 @@ Local rules, including departures from CMOS:
 - Use a narrow no-break space (U+202F) between a number and its unit, for
   example, “12 km”.
 
+### Lockdown Mode
+
+Pages must work in Safari's
+[Lockdown Mode](https://support.apple.com/en-us/105120). It drops the features
+below without an error, and markup cannot supply a fallback for any of them, so
+do not depend on them:
+
+- **MathML.** The elements are not recognized, and their text runs together:
+  one-half reads "12". See [Math](#math).
+- **AVIF and JPEG XL images.** They do not decode, and `<picture>` still chooses
+  a `<source>` by its `type`, so the fallback `<img>` never loads. Use WebP,
+  JPEG, PNG, GIF, or SVG.
+- **Fonts with CFF outlines**, which most `.otf` files have. The font is
+  rejected, and text takes the next family. Use TrueType (`glyf`) outlines.
+- **Variable fonts.** The font loads, but every weight is drawn as the default
+  instance. Use static instances.
+- **WebAssembly, service workers, IndexedDB, `FileReader`, WebGL, and Web
+  Audio.** Each is undefined, so a page must work without them.
+
 ### Math
 
-Use [MathML](https://developer.mozilla.org/en-US/docs/Web/MathML) for
-mathematical notation instead of MathJax, KaTeX, or images. MathML renders
-natively in all modern browsers without JavaScript.
+Render mathematical notation to inline SVG when the site is built, with the
+expression in words as its accessible name. Do not use MathML, which
+[Lockdown Mode](#lockdown-mode) does not render, or MathJax or KaTeX running in
+the browser. Write an expression that needs no two-dimensional layout as HTML
+text, with `<var>`, `<sup>`, and `<sub>`.
 
 ## Markdown
 
