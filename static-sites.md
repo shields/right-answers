@@ -289,6 +289,20 @@ have the build move it into a class.
   [Lockdown Mode](README.md#lockdown-mode) draws as designed. Subset the files,
   and fail the build on a character the subset lacks, so that new text cannot
   fall back to another font unnoticed.
+
+  Subset, instance, or convert the outlines of a font yourself only if its
+  license reserves no font name. Under the SIL Open Font License each of these
+  makes a modified version, which may not use a Reserved Font Name without
+  written permission. A reserved name appears in the copyright statements at the
+  top of the license: IBM Plex reserves "Plex", and Inter reserves none. Read
+  them in the author's own release, because a repackager's copy of the license
+  can lack the name. For a font with a reserved name, serve the subset files
+  that its author publishes, unmodified and with the author's `unicode-range`
+  values, not the subsets that Fontsource or Google Fonts makes. If the author
+  publishes no subsets, serve the author's complete files, compressed to WOFF2
+  with no other change to the font data. If the author has no static TrueType
+  files, choose another font.
+
 - **Raster images in pages are WebP**, never AVIF or JPEG XL, which
   [Lockdown Mode](README.md#lockdown-mode) does not show and for which no
   fallback works. Icons and social cards may be PNG.
