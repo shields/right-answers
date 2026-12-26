@@ -191,6 +191,10 @@ Use `bun test` with 100% coverage thresholds. A shared
 `coverageThreshold` only when coverage collection is on, so the config also sets
 `coverage = true`.
 
+Run the tests as `bun test --isolate`. Without the flag, a global that one test
+file sets is still there in later files, and the file order differs between
+machines. `bunfig.toml` has no setting for it.
+
 ## Logging
 
 Use [pino](https://getpino.io/) for structured logging:
