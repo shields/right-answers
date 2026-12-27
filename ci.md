@@ -315,11 +315,11 @@ Use the shared presets from this repository. Place the config in
 }
 ```
 
-| Preset                                  | Policy                                                                                                                                                                                      |
-| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [base.json5](renovate/base.json5)       | Best practices, plain commit messages, platform automerge, rebasing only on conflict, one group for the Bun packages, and three-day cooldowns for npm, PyPI, crates.io, and GitHub Actions. |
-| [go.json5](renovate/go.json5)           | Run `gomodTidy` after dependency updates to regenerate `go.sum`, including hashes for new transitive dependencies.                                                                          |
-| [paid-ci.json5](renovate/paid-ci.json5) | Batch non-major npm and GitHub Actions updates separately, allow a daily midnight–4 a.m. window in Los Angeles time, and lift the hourly PR limit.                                          |
+| Preset                                  | Policy                                                                                                                                                             |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| [base.json5](renovate/base.json5)       | Best practices, plain commit messages, platform automerge, rebasing only on conflict, one group for the Bun packages, and a three-day cooldown for dated releases. |
+| [go.json5](renovate/go.json5)           | Run `gomodTidy` after dependency updates to regenerate `go.sum`, including hashes for new transitive dependencies.                                                 |
+| [paid-ci.json5](renovate/paid-ci.json5) | Batch non-major npm and GitHub Actions updates separately, allow a daily midnight–4 a.m. window in Los Angeles time, and lift the hourly PR limit.                 |
 
 Optional presets add to the base; they do not include it. For a Go repository
 with paid CI:
@@ -367,38 +367,31 @@ The base preset preserves these choices:
 
 ### Cooldowns
 
-The base inherits `security:minimumReleaseAgeNpm` through
-`config:best-practices` and adds `security:minimumReleaseAgePypi` and
-`security:minimumReleaseAgeCrate`. These
-[upstream presets](https://docs.renovatebot.com/presets-security/) require a
-minimum release age of three days and filter out pending releases before
-creating update branches. This applies to regular major, minor, and patch
-updates of both production and development dependencies. Renovate's default
-release-age buffer also applies.
+The base holds major, minor, patch, and digest updates for three days plus
+Renovate's default release-age buffer before creating a branch. The hold applies
+to production and development dependencies.
 
-The base adds the same three-day hold for GitHub Actions tags. Actions run with
-the workflow's token and secrets, and Renovate regenerates the workflow lockfile
-in the same branch, so without the hold a new release automerges straight into
-privileged jobs. Actions under `gitcalver/` are ours and not held. The pin of
-`github/gh-actions-lock`, which also runs in CI with the token, is held three
-days after its GitHub release is published.
+Renovate requires a release timestamp for Go modules, the Go toolchain, GitHub
+tags and releases, npm, PyPI, and crates.io. The last three use Renovate's
+[security presets](https://docs.renovatebot.com/presets-security/). For other
+sources, `timestamp-optional` applies the same hold when a timestamp is
+available. Renovate warns and proceeds when one is missing. For example,
+[Docker Hub](https://docs.renovatebot.com/modules/datasource/docker/) dates a
+digest by the last push to its tag. Other registries may supply no date.
 
-The hold is weaker than the registry-based ones. Renovate dates a tag by the
-later of its GitHub release publication and its commit or annotated-tag date,
-which the publisher controls. A tag on an older commit with no GitHub release is
-already old when pushed. The hold does not cover transitive actions that
-lockfile regeneration newly resolves or actions pinned to a branch.
+GitHub tags include Swift packages and GitHub Actions. Renovate dates a tag by
+the later of its GitHub release publication and its commit or annotated-tag
+date, which the publisher controls. A tag on an older commit with no GitHub
+release is already old when pushed. The hold covers `github/gh-actions-lock` but
+exempts our own actions under `gitcalver/`.
 
-Preserve the upstream timestamp requirement and exceptions for update types that
-cannot enforce release age, including pinning, replacements, and lockfile
-maintenance. Vulnerability-alert fixes bypass the cooldown by default. No
-blanket cooldown applies to other datasources; requiring timestamps from a
-source that does not provide them can block updates indefinitely.
+Vulnerability alerts bypass the cooldown by default. Renovate cannot enforce
+release age for version pins, replacements, or rollbacks. It can check a digest
+pin when the tag resolves to a dated version.
 
-Renovate's cooldown does not cover newly resolved transitive dependencies or
-lockfile maintenance, so also set the package manager's:
-[Bun](typescript.md#tooling), [uv](python.md#tooling), and
-[Cargo](rust.md#toolchain). See Renovate's
+Set the same cooldown in [Bun](typescript.md#tooling), [uv](python.md#tooling),
+and [Cargo](rust.md#toolchain) to cover newly resolved transitive dependencies
+and lockfile maintenance. See Renovate's
 [minimum release age documentation](https://docs.renovatebot.com/key-concepts/minimum-release-age/).
 
 ### Paid CI

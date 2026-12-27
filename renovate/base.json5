@@ -42,10 +42,21 @@
       automerge: true,
     },
     {
-      description: "Wait until a GitHub Actions release is three days old",
-      matchManagers: ["github-actions"],
-      matchDatasources: ["github-tags"],
+      description: "Wait three days for dated releases outside the upstream security presets",
+      matchDatasources: ["!npm", "!pypi", "!crate"],
+      matchUpdateTypes: ["major", "minor", "patch", "digest", "pinDigest"],
       minimumReleaseAge: "3 days",
+      minimumReleaseAgeBehaviour: "timestamp-optional",
+    },
+    {
+      description: "Require release timestamps for Go and GitHub",
+      matchDatasources: [
+        "go",
+        "golang-version",
+        "github-tags",
+        "github-releases",
+      ],
+      minimumReleaseAgeBehaviour: "timestamp-required",
       internalChecksFilter: "strict",
     },
     {
@@ -62,13 +73,6 @@
       matchManagers: ["github-actions"],
       matchPackageNames: ["gitcalver/**"],
       minimumReleaseAge: null,
-    },
-    {
-      description: "Wait until a gh-actions-lock release is three days old",
-      matchDatasources: ["github-releases"],
-      matchPackageNames: ["github/gh-actions-lock"],
-      minimumReleaseAge: "3 days",
-      internalChecksFilter: "strict",
     },
   ],
 }
