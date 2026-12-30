@@ -24,6 +24,7 @@ run:
 linters:
   default: all
   disable:
+    - asciicheck # Non-ASCII identifiers are welcome
     - depguard
     - exhaustruct
     - exhaustruct_v5

@@ -23,6 +23,8 @@ ignore = [
   "ANN401", # typing.Any
   "C90", # Cyclomatic complexity
   "D", # pydocstyle (disable docstring rules)
+  "PLC2401", # non-ascii-name
+  "PLC2403", # non-ascii-import-name
   "PLR09", # "Too many" branches, arguments, etc.
   "T201", # print()
   "RUF001", # ambiguous Unicode character in string
