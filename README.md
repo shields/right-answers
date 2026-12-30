@@ -115,6 +115,9 @@ Local rules, including departures from CMOS:
 
 ## HTML
 
+See [Status pages](status-pages.md) for live diagnostics, device readings, and
+browser checks.
+
 ### Typography
 
 - Use curly quotes (“ ” ‘ ’), not straight quotes.
