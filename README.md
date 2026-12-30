@@ -115,8 +115,15 @@ Local rules, including departures from CMOS:
 
 ## HTML
 
-See [Status pages](status-pages.md) for live diagnostics, device readings, and
-browser checks.
+### Status pages
+
+- Distinguish what the application requested, what the controller accepted, and
+  what the device reported.
+- Show the time of the last successful observation separately from the time the
+  value last changed.
+- If the live connection drops, keep the last readings visible and mark them
+  stale. Clear the warning only when a new report arrives.
+- Follow the system color scheme without a page-level switch.
 
 ### Typography
 
