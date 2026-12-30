@@ -31,14 +31,10 @@ components = ["clippy", "rustfmt"]
 profile = "minimal"
 ```
 
-Both local `cargo` and CI pick this up automatically. Initialize CI with:
+In CI, run `rustup toolchain install` with no toolchain argument, which reads
+the release and components from `rust-toolchain.toml`.
 
-```sh
-# Omit the toolchain so rustup reads the release and components from rust-toolchain.toml.
-rustup toolchain install
-```
-
-Renovate updates the channel like action SHAs.
+Renovate updates the channel.
 
 Match Renovate's [cooldown](ci.md#cooldowns) with
 `global-min-publish-age = "3 days"` under `[registry]` in `.cargo/config.toml`.
@@ -70,10 +66,8 @@ panic = "deny"
 todo = "deny"
 unimplemented = "deny"
 unreachable = "deny"
-get_unwrap = "deny"
 unwrap_in_result = "deny"
 panic_in_result_fn = "deny"
-unchecked_time_subtraction = "deny"
 # Silent-failure
 unused_result_ok = "deny"
 map_err_ignore = "deny"
@@ -89,7 +83,6 @@ float_cmp_const = "deny"
 lossy_float_literal = "deny"
 # Easy wins
 dbg_macro = "deny"
-infallible_try_from = "deny"
 clone_on_ref_ptr = "deny"
 verbose_file_reads = "deny"
 tests_outside_test_module = "deny"
@@ -99,17 +92,14 @@ allow_attributes_without_reason = "deny"
 ```
 
 Allow `multiple_crate_versions`: transitive dependencies can require
-incompatible versions of the same crate. Use `cargo tree --duplicates` to
-inspect them.
-
-The restriction set follows
+incompatible versions of a crate. The restriction set follows
 [Schwartz](https://emschwartz.me/your-clippy-config-should-be-stricter/), minus
-`arithmetic_side_effects`: in practice almost every fire is a capacity hint or a
-bounded loop counter where overflow can't happen, so the required
-`saturating_add` / `checked_*` annotations are noise.
+`arithmetic_side_effects`, which fires almost only on capacity hints and bounded
+loop counters that can't overflow.
 
-Add a `clippy.toml` at the workspace root so the in-test exceptions apply to
-`unwrap`/`panic`/indexing/`dbg!` inside `#[test]` bodies:
+Add a `clippy.toml` at the workspace root so `unwrap`, `panic`, indexing, and
+`dbg!` are allowed in test code, including helpers in `#[cfg(test)]` modules and
+integration test files:
 
 ```toml
 allow-indexing-slicing-in-tests = true
@@ -118,19 +108,13 @@ allow-unwrap-in-tests = true
 allow-dbg-in-tests = true
 ```
 
-`allow-*-in-tests` only covers `#[test]` bodies, not shared helpers. Integration
-test files (`tests/*.rs`) put their `#[test]` functions at module root, so
-`tests_outside_test_module` and `unwrap_used` both fire — suppress them at the
-top of the file:
+Integration test files (`tests/*.rs`) keep `#[test]` functions at module root,
+so start each with:
 
 ```rust
 #![expect(
     clippy::tests_outside_test_module,
     reason = "Cargo integration tests live at the file's module root"
-)]
-#![expect(
-    clippy::unwrap_used,
-    reason = "tests can panic on setup failures; covers shared helpers too"
 )]
 ```
 
@@ -143,17 +127,11 @@ jobs, install nightly and its LLVM tools first:
 rustup toolchain install nightly --profile minimal --component llvm-tools-preview
 ```
 
-Line coverage can reach 100% while parts of expressions remain untested. Set the
-Makefile gate with `--fail-under-regions 100`:
+Line coverage can reach 100% while parts of expressions remain untested, so have
+`make coverage` run `cargo +nightly llvm-cov --fail-under-regions 100`.
 
-```makefile
-coverage:
-	# cargo-llvm-cov sets coverage_nightly on nightly so coverage(off) takes effect.
-	# https://github.com/taiki-e/cargo-llvm-cov#exclude-code-from-coverage
-	cargo +nightly llvm-cov --fail-under-regions 100
-```
-
-Cfg-gate `#[coverage(off)]` on `main()` and register the cfg in workspace lints:
+cargo-llvm-cov sets `coverage_nightly` on nightly; cfg-gate `#[coverage(off)]`
+on `main()` with it and register the cfg in workspace lints:
 
 ```rust
 #![cfg_attr(coverage_nightly, feature(coverage_attribute))]

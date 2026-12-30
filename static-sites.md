@@ -47,17 +47,16 @@ export default defineConfig({
 });
 ```
 
-Set `workersDev` and `previewUrls` explicitly. `workersDev` defaults to `true`
-when the configuration names no route or domain, as here, and the `workers.dev`
-address then serves a second public copy of the site that search engines can
-index. `previewUrls` defaults to the value of `workersDev`, so turning that off
-alone also turns previews off.
+Set `workersDev` and `previewUrls` explicitly. With no route or domain in the
+file, `workersDev` defaults to `true`, which publishes a second, indexable copy
+of the site on `workers.dev`, and `previewUrls` defaults to the value of
+`workersDev`.
 
-Preview URLs are on `workers.dev`, where Cloudflare adds
-`X-Robots-Tag: noindex`; a custom preview domain would need Cloudflare Access to
-stay out of search results. `previewUrls` also gives every uploaded version a
-public `workers.dev` address, for which Cloudflare documents no such header, so
-add it in [`_headers`](#headers):
+Cloudflare sends `X-Robots-Tag: noindex` with Preview URLs on `workers.dev`; a
+custom preview domain would need Cloudflare Access to stay out of search.
+`previewUrls` also gives every uploaded version a public `workers.dev` address
+for which Cloudflare documents no such header, so add it in
+[`_headers`](#headers):
 
 ```text
 https://:version.:subdomain.workers.dev/*
@@ -73,29 +72,11 @@ in `cloudflare.config.ts`.
 ## Deployment
 
 GitHub Actions deploys `main`, and it deploys the files that the checks ran on,
-not a rebuild. `cf deploy dist --dry-run` validates the build and writes
-`.cloudflare/output`; the test job uploads that directory, and the deploy job
-downloads it and runs `cf deploy --prebuilt`.
+not a rebuild: `cf deploy dist --dry-run` writes them to `.cloudflare/output`,
+and `cf deploy --prebuilt` deploys that directory.
 
 Provide these Make targets. `cloudflare.config.ts` has no setting for the assets
 directory, so `cf` takes it as an argument.
-
-| Target            | Command                                 | Depends on |
-| ----------------- | --------------------------------------- | ---------- |
-| `deploy-dry-run`  | `cf deploy dist --dry-run`, then `diff` | `build`    |
-| `deploy-prebuilt` | `cf deploy --prebuilt`                  | nothing    |
-| `deploy-preview`  | `cf previews deploy dist`               | `build`    |
-
-`deploy-prebuilt` has no prerequisite: a `build` would replace the tested files,
-and an install would run in the step that holds the deploy token. The deploy job
-installs in an earlier step.
-
-`cf` leaves a built file out of `.cloudflare/output` when its path matches one
-of its default ignore rules, such as `/functions`, `/package.json`, or
-`node_modules`, and only reports it. A check that reads `dist` would then pass a
-file that is never deployed. `deploy-dry-run` therefore fails unless the assets
-in `.cloudflare/output` match `dist`, apart from the `.DS_Store` files that
-macOS writes and `cf` also leaves out:
 
 ```make
 CF = ./node_modules/.bin/cf
@@ -103,7 +84,23 @@ CF = ./node_modules/.bin/cf
 deploy-dry-run: build
 	$(CF) deploy dist --dry-run
 	diff -r -x .DS_Store dist .cloudflare/output/v1/workers/default/assets
+
+deploy-prebuilt:
+	$(CF) deploy --prebuilt
+
+deploy-preview: build
+	$(CF) previews deploy dist
 ```
+
+`deploy-prebuilt` has no prerequisite: a `build` would replace the tested files,
+and an install would run in the step that holds the deploy token. The deploy job
+installs in an earlier step.
+
+`cf` leaves a built file out of `.cloudflare/output` when its path matches one
+of its default ignore rules, such as `/functions`, `/package.json`, or
+`node_modules`, and only reports it, so a check that reads `dist` would pass a
+file that is never deployed. The `diff` catches this; it excludes the
+`.DS_Store` files that macOS writes and `cf` also leaves out.
 
 <!-- prettier-ignore -->
 ```yaml
@@ -185,8 +182,7 @@ entries in the served form, so that none of them goes through a redirect. Hugo
 writes the slash form in its sitemap, in `.Permalink`, and in the links it
 renders from Markdown; override each.
 
-Ship a `404.html`. With `notFoundHandling: "404-page"` and no such file, a
-missing path gets a 404 with an empty body.
+Ship a `404.html`; without one, a missing path gets an empty 404.
 
 A site that should stay out of search sends `X-Robots-Tag: noindex, nofollow` on
 `/*` and still allows crawling in `robots.txt`. A crawler that `Disallow` keeps
@@ -196,13 +192,11 @@ address.
 ## Headers
 
 The zone, not the site, sends `Strict-Transport-Security`,
-`X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy`, on every
-response including redirects and 404s. `zones-settings.tf` in
-`cloudflare-config` holds their values, and its rule for the last two replaces
-whatever the site sends. Do not repeat the four in `_headers`: a different value
-there never reaches a visitor. To change one, change it for every zone there.
-The same file sends every 404 with `Cache-Control: no-store`, whatever
-`_headers` set.
+`X-Content-Type-Options`, `X-Frame-Options`, and `Referrer-Policy` on every
+response, so leave them out of `_headers`: a different value there never reaches
+a visitor. `zones-settings.tf` in `cloudflare-config` holds the values; to
+change one, change it there for every zone. The same file sends every 404 with
+`Cache-Control: no-store`, whatever `_headers` set.
 
 The site's `_headers` sets `Cache-Control`, `Content-Security-Policy`,
 `X-Robots-Tag`, and any `Content-Type` correction.
@@ -210,15 +204,13 @@ The site's `_headers` sets `Cache-Control`, `Content-Security-Policy`,
 ### How `_headers` rules apply
 
 - A rule applies by request path to every response the asset handler produces,
-  including a 404 and a redirect. A rule on `/_astro/*` therefore also marks the
-  404 for a path under `/_astro/` that matches no file.
+  including a 404 and a redirect.
 - Every matching rule applies, and a header that two of them set is sent with
   both values joined by a comma. To replace a value, detach it first with
-  `! Cache-Control`; the space after `!` is required.
+  `! Cache-Control`.
 - Rules run in byte order of their patterns, not file order, and a detach
-  removes only what a pattern that sorts earlier set. `*` sorts before letters,
-  digits, `-`, `.`, and `_`, so `/*` runs first, and a directory's wildcard runs
-  before the files in it.
+  removes only what a pattern that sorts earlier set; `/*` runs first, and a
+  directory's wildcard before the files in it.
 
 ### Caching
 
@@ -236,15 +228,14 @@ no request, and a deploy reaches every visitor within that time. Files whose
 names carry a hash of their contents are immutable, by one rule on their
 directory.
 
-That rule also matches a path under the directory that names no file, such as a
-file of an earlier version that a cached page still asks for. The zone's
-`no-store` on every 404 keeps a browser from holding that answer for a year. It
-does not apply to a `workers.dev` preview or to the local runtime, where such a
-404 is still marked immutable.
+That rule also marks a missing path there immutable, such as an earlier
+version's file that a cached page still asks for. The zone's `no-store` on every
+404 keeps a browser from holding that answer for a year, but `workers.dev`
+previews and the local runtime lack it.
 
-Do not send `no-transform`: Cloudflare serves a response that carries it
-uncompressed. What it guards against is a zone feature that rewrites pages, such
-as email obfuscation; turn that off for the zone in `cloudflare-config` instead.
+Do not send `no-transform`, which makes Cloudflare serve the response
+uncompressed. To stop a zone feature such as email obfuscation from rewriting
+pages, turn it off in `cloudflare-config`.
 
 ### Content security policy
 
@@ -285,27 +276,24 @@ have the build move it into a class.
 - **Pages work without JavaScript**, and use no UI framework. Prefer native
   controls (`<details>`, radio inputs with `:has(:checked)`) to script.
 - **Prefer system fonts.** A site that needs a typeface hosts WOFF2 files only:
-  static instances with TrueType (`glyf`) outlines, the only kind that
-  [Lockdown Mode](README.md#lockdown-mode) draws as designed. Subset the files,
-  and fail the build on a character the subset lacks, so that new text cannot
-  fall back to another font unnoticed.
+  static instances with TrueType (`glyf`) outlines (see
+  [Lockdown Mode](README.md#lockdown-mode)). Subset the files, and fail the
+  build on a character the subset lacks, so that new text cannot fall back to
+  another font unnoticed.
 
-  Subset, instance, or convert the outlines of a font yourself only if its
-  license reserves no font name. Under the SIL Open Font License each of these
-  makes a modified version, which may not use a Reserved Font Name without
-  written permission. A reserved name appears in the copyright statements at the
-  top of the license: IBM Plex reserves "Plex", and Inter reserves none. Read
-  them in the author's own release, because a repackager's copy of the license
-  can lack the name. For a font with a reserved name, serve the subset files
-  that its author publishes, unmodified and with the author's `unicode-range`
-  values, not the subsets that Fontsource or Google Fonts makes. If the author
-  publishes no subsets, serve the author's complete files, compressed to WOFF2
-  with no other change to the font data. If the author has no static TrueType
-  files, choose another font.
+  Subset, instance, or convert a font's outlines yourself only if its license
+  reserves no font name: under the SIL Open Font License each makes a modified
+  version, which may not use a Reserved Font Name without written permission.
+  Check the copyright statements at the top of the license in the author's own
+  release (IBM Plex reserves "Plex", Inter none), because a repackager's copy
+  can lack the name. For a reserved name, serve the author's own subset files,
+  unmodified and with their `unicode-range` values, not those of Fontsource or
+  Google Fonts. If the author publishes no subsets, serve the author's complete
+  files, compressed to WOFF2 with no other change to the font data. If the
+  author has no static TrueType files, choose another font.
 
-- **Raster images in pages are WebP**, never AVIF or JPEG XL, which
-  [Lockdown Mode](README.md#lockdown-mode) does not show and for which no
-  fallback works. Icons and social cards may be PNG.
+- **Raster images in pages are WebP** ([Lockdown Mode](README.md#lockdown-mode)
+  rules out AVIF and JPEG XL). Icons and social cards may be PNG.
 - **Derived assets are committed**: font subsets, diagrams, social cards, icons,
   and screenshot crops. A make target regenerates each from its committed
   source, and CI regenerates and compares those that pinned tools build
@@ -314,15 +302,13 @@ have the build move it into a class.
 
 ## Checks
 
-Targets that read the built files depend on `build`.
-
 A site with more than one page tests routing and headers by serving the build
 with [Miniflare](https://developers.cloudflare.com/workers/testing/miniflare/),
-the local Workers runtime, because `_headers`, `_redirects`, and HTML handling
-exist nowhere else: a file server and the generator's dev server show none of
-them, and `cf dev` cannot serve an assets-only directory. Take Miniflare's
-`htmlHandling` and `notFoundHandling` from `cloudflare.config.ts`, so that the
-tests check what is deployed. Assert at least:
+the local Workers runtime, because a file server and the generator's dev server
+apply none of `_headers`, `_redirects`, or HTML handling, and `cf dev` cannot
+serve an assets-only directory. Take Miniflare's `htmlHandling` and
+`notFoundHandling` from `cloudflare.config.ts`, so that the tests check what is
+deployed. Assert at least:
 
 - the status and `Location` of the slash, no-slash, and `.html` forms of a page;
 - the 404 page's status and body;
@@ -334,12 +320,12 @@ tests check what is deployed. Assert at least:
   of search;
 - that `/_headers` and `/_redirects` answer 404.
 
-In a test that Bun runs, do not call Miniflare's `dispatchFetch`. It reaches the
-local server through undici's `dispatcher` option, which Bun ignores, so the
-request goes to the host in the URL, and a test that names the site checks
-production. Call `fetch` on the address that `await miniflare.ready` returns,
-with `redirect: "manual"` and a `Host` header that names the host under test. A
-rule in `_headers` that names a host matches the `Host` header.
+In a Bun test, do not call Miniflare's `dispatchFetch`: Bun ignores the undici
+`dispatcher` option that it relies on, so the request goes to the URL's host,
+which may be production. Call `fetch` on the address that
+`await miniflare.ready` returns, with `redirect: "manual"` and a `Host` header
+naming the host under test; a `_headers` rule that names a host matches that
+header.
 
 A link check fails on an internal link that would not answer 200, which includes
 the slash and `.html` forms.

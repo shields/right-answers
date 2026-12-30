@@ -23,34 +23,16 @@ project-specific tool dependencies rather than installing tools globally.
 
 ## CI
 
-Runners already include Go, but
-[`actions/setup-go`](https://github.com/actions/setup-go) adds caching for
-downloaded modules and compiled packages. Use `go-version-file` rather than
-hardcoding a version, and pin the action per
-[Workflow dependency locks](ci.md#workflow-dependency-locks):
-
-```yaml
-- uses: actions/setup-go@vX.Y.Z
-  with:
-    go-version-file: go.mod
-```
+Set up Go with [`actions/setup-go`](https://github.com/actions/setup-go) and
+`go-version-file: go.mod`, not a hardcoded version; the action also caches
+modules and builds. Pin it per
+[Workflow dependency locks](ci.md#workflow-dependency-locks).
 
 ## Linting and formatting
 
-Use [gofumpt](https://github.com/mvdan/gofumpt) for formatting (a stricter
-superset of `gofmt`).
-
-Use [golangci-lint v2](https://golangci-lint.run/) for linting. A shared
-[`.golangci.yml`](.golangci.yml) is provided in this repository. The
-configuration enables all linters by default with a curated set of exclusions.
-
-Test files are exempt from linters whose output is mostly noise in tests:
-
-- `goconst` via the dedicated `goconst.ignore-tests: true` setting (added in
-  golangci-lint v2.12.0) — keeps test fixtures like repeated `"main.go"` from
-  flagging.
-- `errcheck`, `err113`, and `gosec` via a `_test\.go$` path rule under
-  `linters.exclusions.rules`.
+Format with [gofumpt](https://github.com/mvdan/gofumpt) and lint with
+[golangci-lint v2](https://golangci-lint.run/) using the shared
+[`.golangci.yml`](.golangci.yml).
 
 ## Test coverage
 
@@ -65,12 +47,8 @@ instead:
   if(c!=t){print "FAIL: coverage is not 100.0%";exit 1}}' $(COVERAGE_FILE)
 ```
 
-`LC_ALL=C` prevents locale-dependent decimal separators. `c!=t` compares integer
-statement counts rather than the formatted string, which avoids `printf`
-rounding 99.95% up to `100.0%`.
-
-To make init-time function literals coverable, extract them into named functions
-with injectable dependencies so tests can mock the error paths.
+`LC_ALL=C` keeps the decimal point a period, and comparing statement counts, not
+the printed percentage, stops 99.95% rounding up to a passing `100.0%`.
 
 ## JSON
 
@@ -105,6 +83,5 @@ option that restores each v1 behavior.
 
 ## Logging
 
-Use [`log/slog`](https://pkg.go.dev/log/slog) from the standard library for
-structured logging. Do not use third-party logging libraries (logrus, zap,
-zerolog).
+Log with [`log/slog`](https://pkg.go.dev/log/slog), not a third-party logging
+library such as logrus, zap, or zerolog.

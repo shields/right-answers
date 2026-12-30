@@ -19,44 +19,29 @@ limitations under the License.
 ## Base images
 
 Use [Distroless](https://github.com/GoogleContainerTools/distroless) base images
-by default. Distroless images contain only the application and its runtime
-dependencies — no shell, no package manager, and a minimal attack surface.
+by default, with the `:nonroot` tag. Always pin a base image by digest
+(`:nonroot@sha256:<digest>`), not by tag alone. Choose the variant by what the
+binary needs:
 
-Choose the appropriate variant:
-
-- **`gcr.io/distroless/static-debian13`** for statically linked binaries (Go
-  with `CGO_ENABLED=0`).
+- **`gcr.io/distroless/static-debian13`** for static binaries (Go with
+  `CGO_ENABLED=0`).
 - **`gcr.io/distroless/base-debian13`** for dynamically linked binaries that
-  need glibc.
-- **`gcr.io/distroless/cc-debian13`** when libstdc++ is also required.
-
-Use the `:nonroot` tag to run as a non-root user by default.
-
-Always reference base images by SHA digest rather than tag alone. Tags are
-mutable — a digest guarantees the exact image you tested against:
-
-```dockerfile
-FROM gcr.io/distroless/static-debian13:nonroot@sha256:<digest>
-```
+  need glibc (it also includes libssl).
+- **`gcr.io/distroless/cc-debian13`** for binaries that also need libgcc (such
+  as Rust) or libstdc++.
 
 ## Building Go containers
 
-Use [ko](https://ko.build/) for building Go container images. ko builds directly
-from `go build`, produces SBOMs, and requires no Dockerfile. It defaults to a
-Distroless base image when `CGO_ENABLED=0`, which is the preferred
-configuration.
-
-To explicitly set the base image, add a `.ko.yaml` at the project root:
+Use [ko](https://ko.build/) to build Go container images: it needs no Dockerfile
+and produces SBOMs. ko's default base is a Chainguard image
+(`cgr.dev/chainguard/static`), so set Distroless, pinned by digest, in
+`.ko.yaml` at the project root:
 
 ```yaml
-defaultBaseImage: gcr.io/distroless/static-debian13:nonroot
+defaultBaseImage: gcr.io/distroless/static-debian13:nonroot@sha256:<digest>
 ```
 
-## Makefile targets
+Renovate has no ko manager, so add a custom regex manager to the repository's
+Renovate config to keep this digest current.
 
-```makefile
-.PHONY: image
-
-image:
-	go tool ko build ./cmd/server
-```
+Build from a Make target with `go tool ko build ./cmd/server`.

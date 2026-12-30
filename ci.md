@@ -20,51 +20,26 @@ limitations under the License.
 
 ### Workflow dependency locks
 
-Use readable full-version tags for actions and commit the generated
-`.github/workflows/actions.lock`:
-
-```yaml
-- uses: actions/checkout@vX.Y.Z
-```
-
-The
-[workflow dependency lockfile](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles)
-records the verified commit and repository identity for each direct and
-transitive action dependency. Look up current releases fresh; never copy
-versions from memory or examples. Review changes to locked commits, repository
-identities, and composite-action dependencies as executable code changes.
+Use full-version tags (`actions/checkout@vX.Y.Z`) and commit the generated
+[lockfile](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles),
+`.github/workflows/actions.lock`, which pins every direct and transitive action
+to a commit. Look up current releases; never copy versions from memory or
+examples. Review lockfile changes as executable code changes.
 
 Install the pinned `github/gh-actions-lock` extension through
 `make actions-lock-install`. Run `make actions-lock` after adding or editing
 workflows; never edit the lockfile by hand. Onboard every workflow, including
 verification workflows and workflows without action dependencies.
 
-Provide these Make targets in every participating repository:
-
-| Target                      | Command                                                    |
-| --------------------------- | ---------------------------------------------------------- |
-| `actions-lock-install`      | `gh extension install github/gh-actions-lock --pin vX.Y.Z` |
-| `actions-lock`              | `gh actions-lock --no-interactive`                         |
-| `actions-lock-verify-local` | `gh actions-lock --verify-local`                           |
-| `actions-lock-verify`       | `gh actions-lock --verify`                                 |
-
-Never pass `--force` to `gh extension install`. Have `actions-lock-install`
-remove an installed extension first, and let a failed `gh extension list` or
-`gh extension remove` stop the target:
-
-```makefile
-# `gh extension install` leaves an installed extension unchanged, and `--force`
-# upgrades an out-of-date one to the latest release, unpinned. Remove it first.
-actions-lock-install:
-	installed=$$(gh extension list) && \
-		if printf '%s\n' "$$installed" | grep -q '^gh actions-lock[[:space:]]'; then gh extension remove actions-lock; fi
-	gh extension install github/gh-actions-lock --pin vX.Y.Z
-```
-
-Unlike `gh extension install`, `gh extension list` and `gh extension remove`
-require authentication, so every step that runs this target, directly or through
-`make install`, needs `GH_TOKEN`. Keep the install command on one line:
-Renovate's custom manager rewrites the version in it.
+Copy the four targets `actions-lock-install`, `actions-lock`,
+`actions-lock-verify-local`, and `actions-lock-verify` from this repository's
+[`Makefile`](Makefile) into every participating repository, with a freshly
+looked-up `--pin` version. Never pass `--force` to `gh extension install`: it
+upgrades to the latest release, unpinned. `gh extension list` and
+`gh extension remove` require authentication, so every step that runs
+`actions-lock-install`, directly or through `make install`, needs `GH_TOKEN`.
+Keep the install command on one line: Renovate's custom manager rewrites the
+version in it.
 
 Include offline coverage verification in `make lint`. Run online provenance
 verification in a separate read-only CI job named `actions-lock`, passing
@@ -85,12 +60,13 @@ behavior just to satisfy the lock tool. Document and review any necessary
 exception for a workspace action with remote dependencies.
 
 After publishing and verifying coverage in every targeted workflow and called
-workflow, enable the **Require lockfile** execution policy. Start in Evaluate
-mode where available, scoped to participating repositories, then activate it
-after examining actual runs. It blocks uncovered workflows even when they
-contain no actions. Exclude forks and archived repositories from the rollout.
-The policy needs GitHub Enterprise Cloud, which our accounts lack; keep the
-required online verification check instead. See GitHub's
+workflow, enable the **Require lockfile** execution policy in each participating
+repository's Actions policies. It blocks uncovered workflows even when they
+contain no actions. Evaluate mode needs GitHub Enterprise Cloud, which our
+accounts lack, so run `make actions-lock-verify` and then set the policy to
+Active. Exclude forks and archived repositories from the rollout. Keep the
+required online verification check: it reports a stale lockfile on the branch,
+where the policy only blocks the run. See GitHub's
 [enforcement guide](https://docs.github.com/en/actions/how-tos/administer/enforce-workflow-lockfiles).
 
 ### Action sources
@@ -98,10 +74,9 @@ required online verification check instead. See GitHub's
 Judge an action by its maintainer. GitHub-owned (`actions/*`) and vendor-owned
 actions (`oven-sh/setup-bun`, `docker/login-action`) are fine — you already
 trust the vendor. Avoid actions from unaffiliated individuals, even popular ones
-like `dtolnay/rust-toolchain`: SHA-pinning doesn't help if you trust the wrong
-maintainer in the first place. Toolchains (Rust, Go, Node, Python) are
-preinstalled on runners, so a setup action is often unnecessary; failing that,
-prefer inline shell.
+like `dtolnay/rust-toolchain`: pinning doesn't help if you trust the wrong
+maintainer. Toolchains (Rust, Go, Node, Python) are preinstalled on runners, so
+a setup action is often unnecessary; failing that, prefer inline shell.
 
 ### Runner version
 
@@ -159,112 +134,44 @@ default.
 
 ### Concurrency
 
-Cancel superseded branch runs while protecting main:
+Cancel superseded branch runs while protecting main. `github.event_name` keeps
+push and pull-request runs from cancelling each other, and `github.ref`
+(`refs/pull/N/merge` for a PR) stays unique when forks share a branch name:
 
 ```yaml
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 ```
-
-For workflows with both push and pull-request triggers, add `github.event_name`
-to the group key so the events cannot cancel one another. Use `github.ref` for
-PRs: its `refs/pull/N/merge` value is unique even when forks share a branch
-name.
 
 ### Build via Make
 
 Workflows should call Make targets (`make lint`, `make coverage`), not raw tool
-commands. This keeps CI configuration minimal and ensures local dev is identical
-to CI.
+commands, so that CI runs what a local commit runs.
 
 ### Permissions
 
-Set workflow-level `permissions: contents: read` and elevate per-job only where
-needed. Job-level permissions apply to every step in that job, so a job that
-runs `make test` while also holding `contents: write` lets any transitive lint
-or test dependency push to the repo via `GITHUB_TOKEN`. A typical Go linter
-pulls in hundreds of indirect modules — that's not a defensible trust boundary.
+Set workflow-level `permissions: contents: read` and elevate (`contents: write`,
+`id-token: write`, `pull-requests: write`, and so on) only on the job that needs
+it. Job-level permissions apply to every step in that job, so a job that runs
+`make test` while also holding `contents: write` lets any transitive lint or
+test dependency push to the repo via `GITHUB_TOKEN`.
 
 Split by privilege: a `test` job at `contents: read` runs lint and tests; a
 dependent `build` job at `contents: write` runs only compiled tools
 (`go tool ko`, `docker/login-action`, etc.) whose code is pinned in `go.mod` or
 the workflow lockfile.
 
-<!-- prettier-ignore -->
-```yaml
-permissions:
-  contents: read
-
-jobs:
-  test:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@vX.Y.Z
-      - run: make lint
-      - run: make test
-
-  build:
-    needs: test
-    runs-on: ubuntu-26.04
-    permissions:
-      contents: write
-      packages: write
-    steps:
-      - uses: actions/checkout@vX.Y.Z
-      - run: # publish images, push tags, etc.
-```
-
 Publish the commit that passed the prerequisite checks. On tag-triggered
 releases, test the tag's commit; on dependent workflows, check out the tested
 run's head SHA. Do not resolve a moving default branch after tests finish.
 
-The same principle applies to `id-token: write` (OIDC), `pull-requests: write`,
-and any other elevation: scope it to the job that needs it, never the workflow.
-
 ### Workflow security
 
-Audit workflows with a lockfile-aware version of
-[zizmor](https://docs.zizmor.sh/), using the pedantic persona so it also reports
-hardening opportunities and not just immediately actionable findings. It catches
-much of this section for you — unpinned actions, overbroad `permissions`, and
-template injection among them.
-
-Run it in CI with the
-[`zizmorcore/zizmor-action`](https://github.com/zizmorcore/zizmor-action).
-Pedantic holds your own workflows to the same bar: a `name` on every workflow
-and job, a [`concurrency`](#concurrency) limit, and an explanatory comment on
-every [`permissions`](#permissions) entry beyond the baseline `contents: read`.
-The workflow below is itself clean under pedantic:
-
-```yaml
-name: zizmor
-
-on:
-  push:
-    branches: ["**"]
-  pull_request:
-
-permissions:
-  contents: read
-
-concurrency:
-  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
-
-jobs:
-  zizmor:
-    name: zizmor
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@vX.Y.Z
-        with:
-          persist-credentials: false
-      - uses: zizmorcore/zizmor-action@vX.Y.Z
-        with:
-          persona: pedantic
-          advanced-security: false
-```
+Audit workflows in CI with [zizmor](https://docs.zizmor.sh/) through
+[`zizmorcore/zizmor-action`](https://github.com/zizmorcore/zizmor-action), using
+the pedantic persona so it also reports hardening opportunities. Copy
+[`zizmor.yml`](.github/workflows/zizmor.yml), which is clean under pedantic.
 
 We don't use GitHub code scanning; `advanced-security: false` skips the SARIF
 upload and makes the run fail directly on findings.
@@ -278,32 +185,22 @@ successful workflow runs, including matrix suffixes. A conditionally skipped job
 can satisfy a required check; ensure path selection and aggregate jobs still
 fail when required work fails or is unexpectedly skipped.
 
-Disable up-to-date branch enforcement by default. Allow administrator bypass;
-give Renovate no bypass. Block default-branch deletion and force pushes. Keep
-workflow tokens read-only by default and disable approval of pull requests by
-workflow tokens. Elevate individual jobs only for a documented need.
+Allow administrator bypass; give Renovate none. Block default-branch deletion
+and force pushes. Keep workflow tokens read-only by default and disable approval
+of pull requests by workflow tokens.
 
 Inspect classic branch protection, effective rulesets, and inherited Actions
-policies before changing settings. Update the existing protection layer and
-preserve additional restrictions and intentional exceptions. Publish new
-workflows and confirm their check names before requiring them or activating
-execution policies. Read settings back after each change. Record unavailable
-features and publication-dependent changes separately from completed rollout.
+policies before changing settings. Update the existing protection layer,
+preserve additional restrictions and intentional exceptions, and read settings
+back after each change.
 
 ## Renovate
 
-Use [Renovate](https://docs.renovatebot.com/) rather than Dependabot. Renovate
-supports grouped updates, automerge, and regex managers for non-standard
-dependency sources (Dockerfile digests, action SHAs, tool versions in
-Makefiles).
-
-Its
-[GitHub Actions manager](https://github.com/renovatebot/renovate/blob/main/lib/modules/manager/github-actions/readme.md#github-actions-lockfile-actionslock)
-regenerates existing workflow lockfiles in the same branch as action updates. It
-does not onboard new workflows. Keep digest pinning enabled for dependencies
-outside lockfile coverage, and review the workflow and lockfile changes
-together. The base preset pins the lock tool used by Renovate and updates the
-Makefile installation pin through a custom manager.
+Use [Renovate](https://docs.renovatebot.com/) rather than Dependabot. It
+regenerates an existing workflow lockfile in the same branch as an action update
+([GitHub Actions manager](https://github.com/renovatebot/renovate/blob/main/lib/modules/manager/github-actions/readme.md#github-actions-lockfile-actionslock))
+but does not onboard new workflows. Review the workflow and lockfile changes
+together.
 
 Use the shared presets from this repository. Place the config in
 `.github/renovate.json5`:
@@ -335,59 +232,28 @@ with paid CI:
 }
 ```
 
-These references follow this repository's default branch. A merged preset change
-applies to consumers on subsequent Renovate runs without a consumer PR. Publish
-new presets before migrating other repositories to reference them.
-
-Keep custom managers, version restrictions, project-specific exceptions, and
-additional ecosystem groups in the consuming repository. Repository settings
-override preset settings, except for mergeable options such as `packageRules`,
-which append to the inherited rules. Later matching package rules take
-precedence. See Renovate's
-[configuration precedence](https://docs.renovatebot.com/config-overview/#config-precedence).
+These references follow this repository's default branch, so a merged preset
+change reaches consumers on their next Renovate run. Publish a new preset before
+referencing it, and confirm on the next Renovate run that it resolves. Keep
+custom managers, version restrictions, project-specific exceptions, and
+additional ecosystem groups in the consuming repository.
 
 ### Automerge
 
-The base preset preserves these choices:
-
-- **`:semanticCommitsDisabled`** — matches the
-  [commit message convention](README.md#commit-messages) of plain imperative
-  sentences.
-- **`rebaseWhen: "conflicted"`** — rebases an update branch only when it
-  conflicts, so merges to the default branch do not rerun CI on every open
-  update.
-- **`platformAutomerge`** — uses GitHub's native auto-merge, which waits for
-  required checks, rather than Renovate's branch-based approach.
-- **Non-major automerge** — minor, patch, pin, and digest updates may automerge.
-- **Lock file maintenance automerge** — weekly lock file refreshes may automerge
-  after required checks pass.
-- **Dev dependency automerge includes majors** — updates matching
-  `devDependencies` may automerge after required checks pass. Cooldowns still
-  apply to eligible update types.
+The base preset automerges minor, patch, pin, and digest updates, weekly lock
+file maintenance, and every `devDependencies` update, majors included, after
+required checks pass. Cooldowns still apply to eligible update types.
 
 ### Cooldowns
 
-The base holds major, minor, patch, and digest updates for three days plus
-Renovate's default release-age buffer before creating a branch. The hold applies
-to production and development dependencies.
-
-Renovate requires a release timestamp for Go modules, the Go toolchain, GitHub
-tags and releases, npm, PyPI, and crates.io. The last three use Renovate's
-[security presets](https://docs.renovatebot.com/presets-security/). For other
-sources, `timestamp-optional` applies the same hold when a timestamp is
-available. Renovate warns and proceeds when one is missing. For example,
-[Docker Hub](https://docs.renovatebot.com/modules/datasource/docker/) dates a
-digest by the last push to its tag. Other registries may supply no date.
-
-GitHub tags include Swift packages and GitHub Actions. Renovate dates a tag by
-the later of its GitHub release publication and its commit or annotated-tag
-date, which the publisher controls. A tag on an older commit with no GitHub
-release is already old when pushed. The hold covers `github/gh-actions-lock` but
-exempts our own actions under `gitcalver/`.
-
-Vulnerability alerts bypass the cooldown by default. Renovate cannot enforce
-release age for version pins, replacements, or rollbacks. It can check a digest
-pin when the tag resolves to a dated version.
+The base holds new releases for three days, in production and development
+dependencies alike. It requires a release timestamp for Go, GitHub, npm, PyPI,
+and crates.io. Other sources, such as container registries, are held only when
+they supply one, and may date a digest by the last push to its tag.
+Vulnerability alerts, version pins, replacements, rollbacks, and our
+`gitcalver/` actions are not held. For GitHub tags, which include Actions and
+Swift packages, the publisher controls the date: a newly pushed tag on an old
+commit with no GitHub release counts as old.
 
 Set the same cooldown in [Bun](typescript.md#tooling), [uv](python.md#tooling),
 and [Cargo](rust.md#toolchain) to cover newly resolved transitive dependencies
@@ -396,37 +262,10 @@ and lockfile maintenance. See Renovate's
 
 ### Paid CI
 
-Cooldowns measure the age of each release. The optional paid-CI schedule
-controls when eligible updates run; it does not schedule a bot run or delay
-updates until a project stops publishing releases.
-
-Add separate groups for the repository's other ecosystems. Keep JavaScript
-updates separate from native dependencies so path selection can skip macOS.
-`updateNotScheduled: false` also delays routine updates to existing branches;
-the preset exempts vulnerability alerts, which retain their separate,
-unscheduled branches.
-
-`prHourlyLimit: 0` removes Renovate's default limit of two new PRs an hour. The
-Mend-hosted Renovate app runs a repository every few hours, so the window often
-holds a single run, and the limit then allows two new PRs a night. Renovate
-processes branches in a fixed order, and groups that update nightly take both
-slots, so a branch later in the order can wait indefinitely without a PR. The
-schedule already confines PR creation to the window, and `prConcurrentLimit`
-still caps open PRs.
-
-### Validation
-
-Run `make install lint`. All project tools run under Bun. Lint runs
-`renovate-config-validator --strict --no-global` against every checked-out
-preset and this repository's Renovate configuration. Git hooks and CI run the
-same checks.
-
-Validation sets `RENOVATE_X_IGNORE_RE2=true` to use JavaScript's regex engine.
-Validation does not guarantee RE2 compatibility for the base preset's custom
-manager patterns or for patterns added later. Dependency lifecycle scripts are
-not trusted, so installation does not build the optional native RE2 binding.
-
-Validating the local files checks proposed policy before publication. It does
-not prove that a remote preset reference resolves. After publishing, verify
-successful preset resolution on the next Renovate run before migrating other
-repositories.
+Add separate groups for the repository's other ecosystems, keeping JavaScript
+updates apart from native dependencies so path selection can skip macOS.
+`updateNotScheduled: false` also holds routine updates to existing branches
+until the window; vulnerability alerts are exempt. Keep `prHourlyLimit: 0`: the
+Mend-hosted app often runs only once in the window, so the default of two new
+PRs an hour can starve branches late in Renovate's order indefinitely.
+`prConcurrentLimit` still caps open PRs.

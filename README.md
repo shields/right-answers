@@ -24,35 +24,18 @@ repositories should reference this as the canonical source.
 ### Makefiles
 
 Every project should have a `Makefile` as the standard entry point for common
-tasks: building, testing, linting, formatting, and running. Prefer `make`
-targets over documenting raw commands.
-
-Typical targets:
-
-- `make build`
-- `make test`
-- `make lint`
-- `make fmt`
-- `make run`
-
-`make lint` and `make fmt` should cover everything in the project, including
-non-code files such as Markdown, JSON, YAML, and TOML.
+tasks (`make build`, `test`, `lint`, `fmt`, `run`). Prefer `make` targets over
+documenting raw commands. `make lint` and `make fmt` should cover everything in
+the project, including non-code files such as Markdown, JSON, YAML, and TOML.
+Format Markdown, JSON, YAML, and TOML with
+[`bun fmt`](typescript.md#formatting).
 
 ### Git hooks
 
-Use [Lefthook](https://lefthook.dev/) for git hooks. Single Go binary, no
-runtime dependency. The convention is one hook, one command:
-
-```yaml
-pre-commit:
-  commands:
-    lint:
-      run: make lint
-```
-
-All format and lint logic lives in the Makefile, so local commits and CI run the
-same command. If `make lint` fails, run `make fmt` and re-stage. Don't pass
-`--no-verify`.
+Use [Lefthook](https://lefthook.dev/) for git hooks, with a single `pre-commit`
+command that runs `make lint`, as [`lefthook.yml`](lefthook.yml) does. All
+format and lint logic lives in the Makefile, so commits and CI run the same
+checks. Don't pass `--no-verify`.
 
 ### Unicode
 
@@ -67,47 +50,32 @@ not pin to older versions without a specific, documented reason.
 
 ### Commit messages
 
-Do not use Conventional Commits prefixes (`fix:`, `feat:`, `chore:`, etc.).
-Write plain imperative sentences. Follow the conventions in the
-[English](#english) section for prose style.
+Write plain imperative sentences, without Conventional Commits prefixes (`fix:`,
+`feat:`, `chore:`, etc.).
 
-## Languages
+## Guides
 
-- [Python](python.md) — uv, Ruff, ty
-- [Go](go.md) — `go tool`, gofumpt, golangci-lint
-- [Rust](rust.md) — edition 2024, strict Clippy, llvm-cov
-- [Swift](swift.md) — SwiftPM, swift-format, Swift Testing
-- [TypeScript/JavaScript](typescript.md) — Bun, ESLint, typescript-eslint
-
-## CI
-
-See [ci.md](ci.md) for GitHub Actions and Renovate conventions.
-
-## Containers
-
-See [containers.md](containers.md) for container image conventions, including
-Distroless base images and ko for Go.
-
-## Static sites
-
-See [static-sites.md](static-sites.md) for sites served from Cloudflare Workers
-Static Assets: deployment, URLs, response headers, and assets.
+- [Python](python.md)
+- [Go](go.md)
+- [Rust](rust.md)
+- [Swift](swift.md)
+- [TypeScript/JavaScript](typescript.md)
+- [CI](ci.md): GitHub Actions and Renovate
+- [Containers](containers.md)
+- [Static sites](static-sites.md): Cloudflare Workers Static Assets
 
 ## English
 
 Follow the [Chicago Manual of Style](https://www.chicagomanualofstyle.org/) for
-prose, documentation, and commit messages. Notable CMOS conventions:
-
-- Use the serial (Oxford) comma.
-- Use an em dash (—) without surrounding spaces.
-- Write "Wi-Fi", not "WiFi".
-
-Local rules, including departures from CMOS:
+prose, documentation, and commit messages. Local rules, including departures
+from it:
 
 - Titles and headings use sentence case, not headline (title) case.
 - Spell out zero through nine in running text; use numerals for all other
-  numbers. (This is CMOS's alternative rule, not its general rule.)
-- In code comments, surround em dashes with spaces.
+  numbers.
+- Em dashes (—) take no surrounding spaces, except in code comments, where they
+  do.
+- Write "Wi-Fi", not "WiFi".
 - Write "naïve" with a diaeresis, not "naive".
 - Write "kB" (1000 bytes) or "KiB" (1024 bytes), never "KB".
 - Use "allowlist" and "denylist", not "whitelist" and "blacklist". Applies to
@@ -131,8 +99,7 @@ Pages must work in Safari's
 below without an error, and markup cannot supply a fallback for any of them, so
 do not depend on them:
 
-- **MathML.** The elements are not recognized, and their text runs together:
-  one-half reads "12". See [Math](#math).
+- **MathML.** Its text runs together: one-half reads "12". See [Math](#math).
 - **AVIF and JPEG XL images.** They do not decode, and `<picture>` still chooses
   a `<source>` by its `type`, so the fallback `<img>` never loads. Use WebP,
   JPEG, PNG, GIF, or SVG.
@@ -141,15 +108,14 @@ do not depend on them:
 - **Variable fonts.** The font loads, but every weight is drawn as the default
   instance. Use static instances.
 - **WebAssembly, service workers, IndexedDB, `FileReader`, WebGL, and Web
-  Audio.** Each is undefined, so a page must work without them.
+  Audio.** Each is undefined.
 
 ### Math
 
 Render mathematical notation to inline SVG when the site is built, with the
-expression in words as its accessible name. Do not use MathML, which
-[Lockdown Mode](#lockdown-mode) does not render, or MathJax or KaTeX running in
-the browser. Write an expression that needs no two-dimensional layout as HTML
-text, with `<var>`, `<sup>`, and `<sub>`.
+expression in words as its accessible name; do not use MathML, or MathJax or
+KaTeX in the browser. Write an expression that needs no two-dimensional layout
+as HTML text, with `<var>`, `<sup>`, and `<sub>`.
 
 ## Markdown
 
@@ -157,20 +123,6 @@ Markdown for human readers, which will be rendered to HTML, follows the
 [HTML](#html) conventions. Markdown for agents (`AGENTS.md`, everything in this
 repository) is treated like code comments.
 
-### Formatting
-
-Use `bun fmt` to format Markdown, JSON, YAML and TOML, such as
-[`.ruff.toml`](.ruff.toml); see [TypeScript](typescript.md#formatting).
-
 ### Diagrams
 
 Use [Mermaid](https://mermaid.js.org/) for diagrams instead of ASCII art.
-Mermaid renders natively on GitHub and in most documentation tools.
-
-````markdown
-```mermaid
-graph LR
-    A[Input] --> B[Process]
-    B --> C[Output]
-```
-````

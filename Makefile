@@ -41,6 +41,10 @@ bun-install: bun.lock
 
 .PHONY: lint fmt install actions-lock-install actions-lock actions-lock-verify-local actions-lock-verify
 
+# package.json trusts no dependency's lifecycle scripts, so the native RE2
+# binding is not built. renovate-config-validator therefore runs with
+# JavaScript's regex engine and does not check that custom manager patterns are
+# RE2-compatible.
 lint: bun-install actions-lock-verify-local
 	$(BUN) fmt --no-config --check
 	$(BUN) check

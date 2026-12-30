@@ -29,18 +29,14 @@ Target **Python 3.15** whenever possible.
 
 ## Linting and formatting
 
-Use [Ruff](https://docs.astral.sh/ruff/) for both linting and formatting. A
-shared [`.ruff.toml`](.ruff.toml) is provided in this repository. The
-configuration enables all rules (`ALL`) with a targeted set of exclusions for
-rules that are overly noisy or conflict with our style.
+Use [Ruff](https://docs.astral.sh/ruff/) for both linting and formatting, with
+the shared [`.ruff.toml`](.ruff.toml).
 
 Use [ty](https://docs.astral.sh/ty/) for type checking.
 
 ## Testing
 
-Use [pytest](https://docs.pytest.org/) for tests. Write tests as plain functions
-with bare `assert` statements rather than `unittest.TestCase` subclasses, and
-use fixtures rather than `setUp`/`tearDown`.
+Use [pytest](https://docs.pytest.org/) for tests.
 
 ## Logging
 

@@ -25,45 +25,35 @@ in `swiftSettings` in `Package.swift`).
 
 Use Swift Package Manager for libraries, internal modules, and CLIs. Reserve
 Xcode projects for app targets that require resources, entitlements, or
-extensions. Do not use CocoaPods or Carthage.
+extensions. Do not use CocoaPods or Carthage. Use
+[swift-argument-parser](https://github.com/apple/swift-argument-parser) for
+command-line tools.
 
 ## Linting and formatting
 
 Use [swift-format](https://github.com/swiftlang/swift-format), bundled with the
-Swift toolchain. Run `swift format lint --strict` in CI and
-`swift format format -i -r .` locally. Do not add SwiftLint.
+Swift toolchain. Run `swift format lint --strict -r .` in CI and
+`swift format -i -r .` locally. Do not add SwiftLint.
 
 ## Testing
 
-Use [Swift Testing](https://developer.apple.com/xcode/swift-testing/) for new
-code (`@Test`, `#expect`, `#require`). Migrate XCTest suites opportunistically.
-
-Run with coverage and process the resulting `.profdata` with `xcrun llvm-cov`:
-
-```bash
-swift test --enable-code-coverage
-```
-
-## CLIs
-
-Use [swift-argument-parser](https://github.com/apple/swift-argument-parser) for
-command-line tools.
+Write new tests with
+[Swift Testing](https://developer.apple.com/xcode/swift-testing/); migrate
+XCTest suites opportunistically. Run tests with coverage:
+`swift test --enable-code-coverage`.
 
 ## SwiftUI
 
-A string _literal_ passed to `Text` — including an interpolated one — binds to
-the
-[`LocalizedStringKey`](https://developer.apple.com/documentation/swiftui/localizedstringkey)
-overload, which SwiftUI markdown-parses: `*`, `_`, `` ` ``, `~~` and `[](…)` are
-eaten as markup. A `String`-typed expression binds to the `StringProtocol`
-overload and is not parsed. Resolution turns on literal-vs-variable, not on
-content, and nothing warns.
+A string literal passed to `Text`, interpolated or not, becomes a
+[`LocalizedStringKey`](https://developer.apple.com/documentation/swiftui/localizedstringkey),
+which SwiftUI parses as markdown: `*`, `_`, `` ` ``, `~~` and `[](…)` are eaten
+as markup, with no warning. A `String`-typed expression is not parsed.
 
-Use `Text(verbatim:)` for machine-formatted text, and keep the bare literal for
-static copy that is genuinely translatable. `Text("\(n) rows")` is the shape to
-watch: it looks inert and is not. `specifier:` is available only on the
-`LocalizedStringKey` interpolation, so a site using it has to move its
-formatting out of the literal.
+Keep bare literals for translatable static copy, and use `Text(verbatim:)` for
+machine-formatted text, even where the literal looks inert, as in
+`Text("\(n) rows")`. `specifier:` exists only on `LocalizedStringKey`
+interpolation, so when switching to `verbatim:`, move that formatting out of the
+literal.
 
 ## Logging
 
