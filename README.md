@@ -30,6 +30,11 @@ the project, including non-code files such as Markdown, JSON, YAML, and TOML.
 Format Markdown, JSON, YAML, and TOML with
 [`bun fmt`](typescript.md#formatting).
 
+### Test coverage
+
+Require 100% test coverage in every language, and have `make coverage` fail
+below it. Each language guide gives the mechanism.
+
 ### Git hooks
 
 Use [Lefthook](https://lefthook.dev/) for git hooks, with a single `pre-commit`

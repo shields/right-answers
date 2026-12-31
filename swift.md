@@ -39,8 +39,17 @@ Swift toolchain. Run `swift format lint --strict -r .` in CI and
 
 Write new tests with
 [Swift Testing](https://developer.apple.com/xcode/swift-testing/); migrate
-XCTest suites opportunistically. Run tests with coverage:
-`swift test --enable-code-coverage`.
+XCTest suites opportunistically.
+
+Gate coverage on regions, not only lines. Run
+`swift test --enable-code-coverage`, then `xcrun llvm-cov report` with
+`-instr-profile` set to `codecov/default.profdata`, under the directory that
+`swift build --show-bin-path` prints. Name the executable of each `.xctest`
+bundle in that directory with `-object` (`*.xctest/Contents/MacOS/*` on macOS),
+and pass `-ignore-filename-regex='(\.build|Tests)/'`, or the totals include
+tests, dependencies and SwiftPM's generated test runner, which keeps them below
+100%. `llvm-cov` exits 0 at any coverage, so `make coverage` must read its
+totals and fail when a region is uncovered.
 
 ## SwiftUI
 

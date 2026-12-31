@@ -36,7 +36,12 @@ Use [ty](https://docs.astral.sh/ty/) for type checking.
 
 ## Testing
 
-Use [pytest](https://docs.pytest.org/) for tests.
+Use [pytest](https://docs.pytest.org/) for tests. Gate coverage with
+[pytest-cov](https://pytest-cov.readthedocs.io/), naming the package:
+
+```sh
+uv run pytest --cov=PACKAGE --cov-branch --cov-fail-under=100
+```
 
 ## Logging
 
