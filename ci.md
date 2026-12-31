@@ -43,9 +43,10 @@ version in it.
 
 Include offline coverage verification in `make lint`. Run online provenance
 verification in a separate read-only CI job named `actions-lock`, passing
-`GH_TOKEN: ${{ github.token }}` only to the steps that need it. Offline checks
-do not establish provenance. Require the online check after it has been
-published and its exact emitted name has been confirmed.
+`GH_TOKEN: ${{ github.token }}` only to the steps that need it; copy
+[`actions-lock.yml`](.github/workflows/actions-lock.yml). Offline checks do not
+establish provenance. Require the online check after it has been published and
+its exact emitted name has been confirmed.
 
 Lockfiles do not cover external reusable workflow calls or container images.
 Keep full commit SHAs with version comments on external `jobs.<job_id>.uses`
