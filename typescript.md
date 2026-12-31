@@ -125,9 +125,13 @@ not installed. `bun fmt` leaves TOML code blocks in Markdown as written.
 
 ## Testing
 
-Use `bun test` with 100% coverage thresholds, from the shared
-[`bunfig.toml`](bunfig.toml). Keep its `coverage = true`: Bun enforces
+Use `bun test` with 100% line and function coverage thresholds, from the shared
+[`bunfig.toml`](bunfig.toml). Bun checks nothing finer: it accepts a
+`statements` threshold and ignores it. Keep `coverage = true`: Bun enforces
 thresholds only when coverage is on.
+
+Bun reports only the files that the tests load, so a source file that no test
+imports passes unseen. Have one test import every source file.
 
 Run the tests as `bun test --isolate`. Without the flag, a global that one test
 file sets is still there in later files, and the file order differs between
