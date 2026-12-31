@@ -30,9 +30,11 @@ modules and builds. Pin it per
 
 ## Linting and formatting
 
-Format with [gofumpt](https://github.com/mvdan/gofumpt) and lint with
+Format with `golangci-lint fmt` and lint with `golangci-lint run`, from
 [golangci-lint v2](https://golangci-lint.run/) using the shared
-[`.golangci.yml`](.golangci.yml).
+[`.golangci.yml`](.golangci.yml). The config enables
+[gofumpt](https://github.com/mvdan/gofumpt) as the formatter, so both commands
+apply the same version of it.
 
 ## Test coverage
 
